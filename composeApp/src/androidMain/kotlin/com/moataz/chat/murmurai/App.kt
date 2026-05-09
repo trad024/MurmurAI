@@ -1,49 +1,72 @@
 package com.moataz.chat.murmurai
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.safeContentPadding
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import android.app.Activity
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import org.jetbrains.compose.resources.painterResource
-
-import murmurai.composeapp.generated.resources.Res
-import murmurai.composeapp.generated.resources.compose_multiplatform
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 
 @Composable
-@Preview
 fun App() {
+    val context = LocalContext.current as Activity
+
+    // Correct way to observe StateFlow in Compose
+    val isModelLoaded by LeapManager.isModelLoaded.collectAsState()
+    val loadingProgress by LeapManager.loadingProgress.collectAsState()
+
+    var status by remember { mutableStateOf("Tap the button to load the AI model") }
+
     MaterialTheme {
-        var showContent by remember { mutableStateOf(false) }
         Column(
             modifier = Modifier
-                .background(MaterialTheme.colorScheme.primaryContainer)
-                .safeContentPadding()
-                .fillMaxSize(),
+                .fillMaxSize()
+                .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
-            Button(onClick = { showContent = !showContent }) {
-                Text("Click me!")
+            Text(
+                text = "MurmurAI",
+                style = MaterialTheme.typography.headlineLarge
+            )
+
+            Spacer(modifier = Modifier.height(48.dp))
+
+            if (isModelLoaded) {
+                Text(
+                    text = "✅ AI Model Loaded Successfully!",
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.titleMedium
+                )
+            } else {
+                Text(
+                    text = "Loading progress: ${(loadingProgress * 100).toInt()}%",
+                    style = MaterialTheme.typography.bodyLarge
+                )
             }
-            AnimatedVisibility(showContent) {
-                val greeting = remember { Greeting().greet() }
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Image(painterResource(Res.drawable.compose_multiplatform), null)
-                    Text("Compose: $greeting")
-                }
+
+            Spacer(modifier = Modifier.height(32.dp))
+
+            Button(
+                onClick = {
+                    status = "Loading model... (this may take 30-90 seconds)"
+                    LeapManager.loadModel(context)
+                },
+                modifier = Modifier
+                    .height(56.dp)
+                    .fillMaxWidth(0.8f)
+            ) {
+                Text("Load AI Model")
             }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Text(
+                text = status,
+                style = MaterialTheme.typography.bodyMedium
+            )
         }
     }
 }
